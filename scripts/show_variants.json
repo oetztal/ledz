@@ -666,5 +666,40 @@
         }
       }
     ]
+  },
+  "Christmas": {
+    "description": "Festive red and green candy-cane palette: rotating stripes, alternating block blends, and whole-strip fades",
+    "default": {
+      "params": {
+        "speed": 5,
+        "rotation_cycles": 3,
+        "chunk_cycles": 5,
+        "fade_cycles": 5
+      }
+    },
+    "variants": [
+      {
+        "name": "calm",
+        "label": "Calm",
+        "iterations": 1500,
+        "params": {
+          "speed": 2,
+          "rotation_cycles": 3,
+          "chunk_cycles": 3,
+          "fade_cycles": 3
+        }
+      },
+      {
+        "name": "fast",
+        "label": "Fast",
+        "iterations": 5600,
+        "params": {
+          "speed": 10,
+          "rotation_cycles": 1,
+          "chunk_cycles": 1,
+          "fade_cycles": 1
+        }
+      }
+    ]
   }
 }

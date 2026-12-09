@@ -310,6 +310,30 @@
                     <button class="apply-button" onclick="applyEchoParams()">Apply Parameters</button>
                 </div>
 
+                <div id="christmasParams" class="params-section" data-variants-for="Christmas">
+                    <div class="param-row">
+                        <label class="param-label" for="christmasSpeed">Speed</label>
+                        <input type="number" id="christmasSpeed" step="1" min="1" max="10" value="5">
+                        <small style="display:block; margin-top:4px; color:#666;">Higher = shorter blends, holds and rotation steps (1–10)</small>
+                    </div>
+                    <div class="param-row">
+                        <label class="param-label" for="christmasRotationCycles">Rotation Cycles</label>
+                        <input type="number" id="christmasRotationCycles" step="1" min="0" max="20" value="3">
+                        <small style="display:block; margin-top:4px; color:#666;">Full palette rotations; one rotation is one step per LED (0–20)</small>
+                    </div>
+                    <div class="param-row">
+                        <label class="param-label" for="christmasChunkCycles">Chunk Cycles</label>
+                        <input type="number" id="christmasChunkCycles" step="1" min="0" max="20" value="5">
+                        <small style="display:block; margin-top:4px; color:#666;">Alternating 60-pixel block cycles (0–20)</small>
+                    </div>
+                    <div class="param-row">
+                        <label class="param-label" for="christmasFadeCycles">Fade Cycles</label>
+                        <input type="number" id="christmasFadeCycles" step="1" min="0" max="20" value="5">
+                        <small style="display:block; margin-top:4px; color:#666;">Whole-strip red/green fade pairs (0–20)</small>
+                    </div>
+                    <button class="apply-button" onclick="applyChristmasParams()">Apply Parameters</button>
+                </div>
+
                 <div id="morseCodeParams" class="params-section" data-variants-for="MorseCode">
                     <div class="param-row">
                         <label class="param-label" for="morseMessage">Message</label>
@@ -435,6 +459,7 @@
             document.getElementById('waveParams').classList.remove('visible');
             document.getElementById('tunnelParams').classList.remove('visible');
             document.getElementById('echoParams').classList.remove('visible');
+            document.getElementById('christmasParams').classList.remove('visible');
             document.getElementById('morseCodeParams').classList.remove('visible');
             document.getElementById('theaterChaseParams').classList.remove('visible');
             document.getElementById('stroboscopeParams').classList.remove('visible');
@@ -456,6 +481,8 @@
                 document.getElementById('tunnelParams').classList.add('visible');
             } else if (showName === 'Echo') {
                 document.getElementById('echoParams').classList.add('visible');
+            } else if (showName === 'Christmas') {
+                document.getElementById('christmasParams').classList.add('visible');
             } else if (showName === 'MorseCode') {
                 document.getElementById('morseCodeParams').classList.add('visible');
             } else if (showName === 'TheaterChase') {
@@ -855,6 +882,29 @@
             }
         }
 
+        // Apply Christmas parameters
+        async function applyChristmasParams() {
+            const speed = parseInt(document.getElementById('christmasSpeed').value);
+            const rotation_cycles = parseInt(document.getElementById('christmasRotationCycles').value);
+            const chunk_cycles = parseInt(document.getElementById('christmasChunkCycles').value);
+            const fade_cycles = parseInt(document.getElementById('christmasFadeCycles').value);
+
+            try {
+                pendingParameterConfig = true;
+                await fetch('/api/show', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: 'Christmas',
+                        params: { speed, rotation_cycles, chunk_cycles, fade_cycles }
+                    })
+                });
+                pendingParameterConfig = false;  // Applied successfully
+            } catch (error) {
+                console.error('Failed to apply Christmas parameters:', error);
+            }
+        }
+
         // Apply MorseCode parameters
         async function applyMorseCodeParams() {
             const message = document.getElementById('morseMessage').value;
@@ -1085,6 +1135,13 @@
                     if (params.hue_speed !== undefined) document.getElementById('echoHueSpeed').value = params.hue_speed;
                     break;
 
+                case 'Christmas':
+                    if (params.speed !== undefined) document.getElementById('christmasSpeed').value = params.speed;
+                    if (params.rotation_cycles !== undefined) document.getElementById('christmasRotationCycles').value = params.rotation_cycles;
+                    if (params.chunk_cycles !== undefined) document.getElementById('christmasChunkCycles').value = params.chunk_cycles;
+                    if (params.fade_cycles !== undefined) document.getElementById('christmasFadeCycles').value = params.fade_cycles;
+                    break;
+
                 case 'MorseCode':
                     if (params.message !== undefined) document.getElementById('morseMessage').value = params.message;
                     if (params.speed !== undefined) document.getElementById('morseSpeed').value = params.speed;
@@ -1174,7 +1231,7 @@
 
             // Don't auto-apply for shows with parameters - wait for user to click Apply button
             const showsWithParams = ['Solid', 'Mandelbrot', 'Chaos', 'Fire',
-                                     'Starlight', 'Wave', 'Tunnel', 'Echo', 'MorseCode', 'TheaterChase',
+                                     'Starlight', 'Wave', 'Tunnel', 'Echo', 'Christmas', 'MorseCode', 'TheaterChase',
                                      'Stroboscope', 'Rainbow'];
 
             if (showsWithParams.includes(showName)) {

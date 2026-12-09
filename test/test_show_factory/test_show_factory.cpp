@@ -4,6 +4,7 @@
 #include "support/Color.h"
 #include "show/Tunnel.h"
 #include "show/Echo.h"
+#include "show/Christmas.h"
 #include "../MockStrip.h"
 #include <chrono>
 #include <cstring>
@@ -168,8 +169,9 @@ void tearDown() {
 // --- registration -----------------------------------------------------------
 
 void test_all_shows_are_registered() {
-    const char* expected[] = {"Solid", "Fire",   "Starlight", "Stroboscope",  "ColorRun",  "Jump",  "Rainbow",
-                              "Wave",  "Tunnel", "Echo",      "TheaterChase", "MorseCode", "Chaos", "Mandelbrot"};
+    const char* expected[] = {"Solid",        "Fire",      "Starlight", "Stroboscope", "ColorRun",
+                              "Jump",         "Rainbow",   "Wave",      "Tunnel",      "Echo",
+                              "TheaterChase", "MorseCode", "Chaos",     "Mandelbrot",  "Christmas"};
     const size_t count = sizeof(expected) / sizeof(expected[0]);
 
     TEST_ASSERT_EQUAL(count, factory->listShows().size());
@@ -509,6 +511,57 @@ void test_echo_particle_count_is_clamped() {
     TEST_ASSERT_EQUAL_FLOAT(0.0f, clamped.hueSpeed());
 }
 
+// --- Christmas parameter parsing -------------------------------------------
+
+static const Show::Christmas& asChristmas(const std::unique_ptr<Show::Show>& show) {
+    TEST_ASSERT_NOT_NULL(show.get());
+    const auto* christmas = dynamic_cast<const Show::Christmas*>(show.get());
+    TEST_ASSERT_NOT_NULL_MESSAGE(christmas, "not a Christmas");
+    return *christmas;
+}
+
+void test_christmas_defaults_from_empty_params() {
+    auto show = factory->createShow("Christmas", "{}");
+    const auto& christmas = asChristmas(show);
+    TEST_ASSERT_EQUAL(5, christmas.speed());
+    TEST_ASSERT_EQUAL(3, christmas.rotationCycles());
+    TEST_ASSERT_EQUAL(5, christmas.chunkCycles());
+    TEST_ASSERT_EQUAL(5, christmas.fadeCycles());
+}
+
+void test_christmas_partial_overrides_keep_defaults() {
+    auto show = factory->createShow("Christmas", R"({"speed":8})");
+    const auto& christmas = asChristmas(show);
+    TEST_ASSERT_EQUAL(8, christmas.speed());
+    TEST_ASSERT_EQUAL(3, christmas.rotationCycles());
+    TEST_ASSERT_EQUAL(5, christmas.chunkCycles());
+    TEST_ASSERT_EQUAL(5, christmas.fadeCycles());
+}
+
+void test_christmas_out_of_range_values_are_clamped() {
+    auto low =
+        factory->createShow("Christmas", R"({"speed":0,"rotation_cycles":-1,"chunk_cycles":99,"fade_cycles":4})");
+    const auto& clamped = asChristmas(low);
+    TEST_ASSERT_EQUAL(1, clamped.speed());
+    TEST_ASSERT_EQUAL(0, clamped.rotationCycles());
+    TEST_ASSERT_EQUAL(20, clamped.chunkCycles());
+    TEST_ASSERT_EQUAL(4, clamped.fadeCycles());
+
+    auto high = factory->createShow("Christmas", R"({"speed":99,"rotation_cycles":25})");
+    const auto& capped = asChristmas(high);
+    TEST_ASSERT_EQUAL(10, capped.speed());
+    TEST_ASSERT_EQUAL(20, capped.rotationCycles());
+}
+
+void test_christmas_unknown_fields_are_ignored() {
+    auto show = factory->createShow("Christmas", R"({"velocity":3,"merry_go_round":9})");
+    const auto& christmas = asChristmas(show);
+    TEST_ASSERT_EQUAL(5, christmas.speed());
+    TEST_ASSERT_EQUAL(3, christmas.rotationCycles());
+    TEST_ASSERT_EQUAL(5, christmas.chunkCycles());
+    TEST_ASSERT_EQUAL(5, christmas.fadeCycles());
+}
+
 int runUnityTests() {
     renderAll();
 
@@ -545,6 +598,11 @@ int runUnityTests() {
 
     RUN_TEST(test_echo_defaults_from_empty_params);
     RUN_TEST(test_echo_particle_count_is_clamped);
+
+    RUN_TEST(test_christmas_defaults_from_empty_params);
+    RUN_TEST(test_christmas_partial_overrides_keep_defaults);
+    RUN_TEST(test_christmas_out_of_range_values_are_clamped);
+    RUN_TEST(test_christmas_unknown_fields_are_ignored);
 
     return UNITY_END();
 }

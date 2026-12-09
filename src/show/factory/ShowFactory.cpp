@@ -15,6 +15,7 @@
 #include "show/TheaterChase.h"
 #include "show/Stroboscope.h"
 #include "show/Fire.h"
+#include "show/Christmas.h"
 #include "ColorRangesFactory.h"
 
 static const char* const TAG = "show";
@@ -189,6 +190,20 @@ namespace Show::Factory {
                          Cre0, Cim0, Cim1, scale, max_iterations, color_scale);
                 return std::make_unique<Mandelbrot>(Cre0, Cim0, Cim1, scale, max_iterations, color_scale);
             });
+
+        registerShow("Christmas",
+                     "Festive red and green candy-cane palette: rotating stripes, alternating block blends, and "
+                     "whole-strip fades",
+                     [](const JsonDocument& doc) {
+                         int speed = doc["speed"] | 5;
+                         int rotation_cycles = doc["rotation_cycles"] | 3;
+                         int chunk_cycles = doc["chunk_cycles"] | 5;
+                         int fade_cycles = doc["fade_cycles"] | 5;
+                         ESP_LOGI(TAG,
+                                  "Creating Christmas speed=%d, rotation_cycles=%d, chunk_cycles=%d, fade_cycles=%d",
+                                  speed, rotation_cycles, chunk_cycles, fade_cycles);
+                         return std::make_unique<Christmas>(speed, rotation_cycles, chunk_cycles, fade_cycles);
+                     });
     }
 
     void ShowFactory::registerShow(const std::string& name, const std::string& description,

@@ -11,7 +11,7 @@ with web interface for WS2812B/NeoPixel LED strips.
 
 ## Features
 
-- **14 LED shows** - Rainbow, Fire, Wave, Tunnel, Starlight, Mandelbrot, and more
+- **15 LED shows** - Rainbow, Fire, Wave, Tunnel, Starlight, Mandelbrot, Christmas, and more
 - **Web interface** - Control from any device on your network
 - **Presets** - Save and recall up to 8 complete configurations
 - **Touch control** - Capacitive touch pins to load presets without WiFi
@@ -120,6 +120,7 @@ pio run -e adafruit_qtpy_esp32s3_nopsram -t upload
 | MorseCode | Text as blinking morse code |
 | Chaos | Chaotic logistic map patterns |
 | Mandelbrot | Fractal zoom visualization |
+| Christmas | Rotating candy-cane palette, block blends, and whole-strip fades |
 
 ## Timers
 

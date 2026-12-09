@@ -47,6 +47,7 @@ const std::map<std::string, std::vector<std::string>> &parameterKeysByShow() {
         {"MorseCode",    {"message", "speed", "dot_length", "dash_length", "symbol_space", "letter_space", "word_space"}},
         {"Chaos",        {"Rmin", "Rmax", "Rdelta"}},
         {"Mandelbrot",   {"Cre0", "Cim0", "Cim1", "scale", "max_iterations", "color_scale"}},
+        {"Christmas",    {"speed", "rotation_cycles", "chunk_cycles", "fade_cycles"}},
     };
     return table;
 }

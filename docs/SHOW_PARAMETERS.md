@@ -16,6 +16,7 @@ ledz now supports configurable parameters for shows. Parameters are passed as JS
 - **Rainbow Show**: `time_step` and `pixel_step` sliders
 - **Tunnel Show**: Zoom, decay, hue speed, warp, push, and pulse
 - **Echo Show**: Particles, speed, trail decay, and hue drift
+- **Christmas Show**: Speed, rotation cycles, chunk cycles, and fade cycles
 
 Each parameterized show also exposes a **preset selector** populated from
 `scripts/show_variants.json` (see `docs/SHOW_PREVIEWS.md`).
@@ -357,6 +358,42 @@ Out-of-range values are clamped.
 
 // Ghost: one slow particle with a very long trail
 {"particles": 1, "speed": 0.5, "decay": 0.99, "hue_speed": 0.3}
+```
+
+### Christmas
+**Behavior**: An endless festive loop of red and green candy-cane patterns. The show runs three phases in order and then repeats: it scrolls a 66-entry palette one pixel per step, blends between two alternating red/green block layouts, and fades the whole strip between warm red and dark green. The palette holds 29 warm-red pixels, an eight-step ramp to dark green, 21 dark-green pixels, and the same ramp reversed. The block phase uses 60-pixel blocks on a 120-pixel period. Every blend, hold and rotation step is paced from wall-clock time, so the LED task never blocks.
+
+**Parameters**:
+- `speed` (int, default: `5`, range `1`–`10`): Monotonic tempo control. Higher values shorten blends, holds and rotation steps.
+- `rotation_cycles` (int, default: `3`, range `0`–`20`): Number of full palette rotations, where one rotation is one step per LED. `0` skips the rotation phase.
+- `chunk_cycles` (int, default: `5`, range `0`–`20`): Number of block cycles, each blending to frame A, holding, blending to frame B, and holding again. `0` skips the phase.
+- `fade_cycles` (int, default: `5`, range `0`–`20`): Number of whole-strip fade pairs (warm red then dark green). `0` skips the phase.
+
+Out-of-range values are clamped. If all three cycle counts are `0`, the show paints the palette at offset `0` and holds it.
+
+**Tempo**:
+```text
+blend_ms = 25000 / speed
+hold_ms  = 3 * blend_ms
+step_ms  = 500 / speed
+```
+At the default `speed = 5` this gives a 5000 ms blend, a 15000 ms hold and a 100 ms rotation step.
+
+**Presets**: Default (`speed=5, rotation_cycles=3, chunk_cycles=5, fade_cycles=5`), Calm (`speed=2, rotation_cycles=3, chunk_cycles=3, fade_cycles=3`), and Fast (`speed=10, rotation_cycles=1, chunk_cycles=1, fade_cycles=1`).
+
+**Example JSON**:
+```json
+// Default
+{"speed": 5, "rotation_cycles": 3, "chunk_cycles": 5, "fade_cycles": 5}
+
+// Calm: slower blends with fewer repeats
+{"speed": 2, "rotation_cycles": 3, "chunk_cycles": 3, "fade_cycles": 3}
+
+// Fast: one of each phase
+{"speed": 10, "rotation_cycles": 1, "chunk_cycles": 1, "fade_cycles": 1}
+
+// Rotation only
+{"speed": 5, "rotation_cycles": 6, "chunk_cycles": 0, "fade_cycles": 0}
 ```
 
 ### Fire
