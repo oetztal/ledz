@@ -32,8 +32,59 @@ canonical `colors` array.
 Curated show variants are built-in, read-only per-show presets defined in
 `scripts/show_variants.json`. They are distinct from **user-defined presets**
 saved on the device (current show, parameters, and layout), which are managed
-with `list_presets`, `save_preset`, `load_preset`, and `delete_preset` through
-`/api/presets` and are not returned by `list_shows`.
+with `list_presets`, `get_preset`, `save_preset`, `load_preset`, and
+`delete_preset` through `/api/presets` and are not returned by `list_shows`.
+
+### Preset and show state semantics
+
+`load_preset` and `set_show` overlap in what they change, so their tool
+descriptions make the choice explicit:
+
+- `load_preset` atomically applies a saved preset, including its show, variant,
+  and parameters. After a successful call the device is already in the
+  requested state; do not call `set_show` afterward unless intentionally
+  changing to a different show or custom parameters.
+- `set_show` replaces the device's current show and parameters and overwrites
+  any loaded preset. If the user asked for a saved preset, use `load_preset`
+  instead.
+
+Every successful `load_preset` or `set_show` returns the effective device state
+directly, so callers do not need to poll `get_status` or `list_presets` to
+confirm the change:
+
+```json
+{
+  "device": "wohnzimmer",
+  "show": "Starlight",
+  "variant": "cool",
+  "params": {"probability": 0.1, "r": 80, "g": 160, "b": 255, "length": 100, "fade": 300},
+  "active_preset": {"index": 3, "name": "Short Sparks"},
+  "changed": true
+}
+```
+
+Repeating an identical `load_preset` or `set_show` is idempotent and reports
+`"changed": false` with the same state. `params` are the normalized, effective
+values read back from the device. Calling `set_show` immediately after
+`load_preset` to change the state includes a warning that the loaded preset was
+replaced.
+
+`list_presets` returns each saved preset with its stable slot `index`, `name`,
+`show`, `variant` (or `null`), effective `params`, layout fields when present,
+and whether it is currently `active`. Entries are sorted by index and the
+top-level `active_preset` identifies the applied preset. `get_preset` returns a
+single preset by index or name.
+
+`get_status` reports the canonical `show`, `variant`, effective `params`, and
+`active_preset` (the same fields as mutation responses), while preserving the
+device's original status fields such as `current_show` and `show_params` as
+aliases.
+
+Validation errors are actionable: an unknown show lists the available shows,
+an unknown variant lists the valid variants for that show, and passing a saved
+preset name as a `variant` points to `load_preset(device=..., name=...)`.
+Passing both `variant` and `params` to `set_show` is rejected rather than
+silently choosing one.
 
 ## Configuration
 
