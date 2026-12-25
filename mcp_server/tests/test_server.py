@@ -77,13 +77,41 @@ def test_set_show_uses_default_device_and_forwards_params():
     fake = FakeClient()
     server = create_server(_registry(), fake)
 
-    result = call_tool(server, "set_show", {"name": "Solid", "params": {"r": 255, "g": 0}})
+    params = {"colors": [[255, 0, 0]], "gradient": False}
+    result = call_tool(server, "set_show", {"name": "Solid", "params": params})
 
     assert not result.is_error
     device, method, path, payload = fake.calls[0]
     assert device.name == "living-room"
     assert (method, path) == ("POST", "/api/show")
-    assert payload == {"name": "Solid", "params": {"r": 255, "g": 0}}
+    assert payload == {"name": "Solid", "params": params}
+
+
+def test_set_show_converts_legacy_solid_rgb_params():
+    fake = FakeClient()
+    server = create_server(_registry(), fake)
+
+    result = call_tool(
+        server,
+        "set_show",
+        {"name": "Solid", "params": {"r": 255, "g": 0, "b": 0}},
+    )
+
+    assert not result.is_error
+    device, method, path, payload = fake.calls[0]
+    assert device.name == "living-room"
+    assert (method, path) == ("POST", "/api/show")
+    assert payload == {"name": "Solid", "params": {"colors": [[255, 0, 0]]}}
+
+
+def test_set_show_converts_lowercase_solid_rgb_params():
+    fake = FakeClient()
+    server = create_server(_registry(), fake)
+
+    call_tool(server, "set_show", {"name": " solid ", "params": {"r": 0, "g": 255, "b": 0}})
+
+    _, _, _, payload = fake.calls[0]
+    assert payload == {"name": "solid", "params": {"colors": [[0, 255, 0]]}}
 
 
 def test_explicit_device_selection():
@@ -115,6 +143,22 @@ def test_validation_errors_are_tool_errors():
     cases = [
         ("set_brightness", {"brightness": 256}, "brightness"),
         ("set_show", {"name": "  "}, "Show name"),
+        ("set_show", {"name": "Solid", "params": {"r": 255, "g": 0}}, "missing: b"),
+        (
+            "set_show",
+            {"name": "Solid", "params": {"colors": [[255, 0, 0]], "r": 255}},
+            "not both",
+        ),
+        (
+            "set_show",
+            {"name": "Solid", "params": {"r": 256, "g": 0, "b": 0}},
+            "between 0 and 255",
+        ),
+        (
+            "set_show",
+            {"name": "Solid", "params": {"r": "255", "g": 0, "b": 0}},
+            "must be an integer",
+        ),
         ("set_layout", {}, "at least one"),
         ("load_preset", {}, "either 'index' or 'name'"),
         (

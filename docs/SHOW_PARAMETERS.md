@@ -56,9 +56,7 @@ lambda remain as defense-in-depth but are normally unreachable.
 {
   "name": "Solid",
   "params": {
-    "r": 255,
-    "g": 0,
-    "b": 0
+    "colors": [[255, 0, 0]]
   }
 }
 ```
@@ -67,14 +65,14 @@ lambda remain as defense-in-depth but are normally unreachable.
 ```bash
 curl -X POST http://192.168.1.100/api/show \
   -H "Content-Type: application/json" \
-  -d '{"name":"Solid","params":{"r":255,"g":0,"b":0}}'
+  -d '{"name":"Solid","params":{"colors":[[255,0,0]]}}'
 ```
 
 **Example: Set Solid to Blue**
 ```bash
 curl -X POST http://192.168.1.100/api/show \
   -H "Content-Type: application/json" \
-  -d '{"name":"Solid","params":{"r":0,"g":0,"b":255}}'
+  -d '{"name":"Solid","params":{"colors":[[0,0,255]]}}'
 ```
 
 **Example: Set Mandelbrot Parameters**
@@ -128,19 +126,6 @@ curl -X POST http://192.168.1.100/api/show \
 
 ## Supported Shows & Parameters
 
-### Solid
-**Parameters**:
-- `r` (uint8_t, 0-255): Red component (default: 255)
-- `g` (uint8_t, 0-255): Green component (default: 255)
-- `b` (uint8_t, 0-255): Blue component (default: 255)
-
-**Example JSON**:
-```json
-{"r": 255, "g": 100, "b": 0}  // Orange
-{"r": 128, "g": 0, "b": 128}  // Purple
-{"r": 0, "g": 255, "b": 0}    // Green
-```
-
 ### Mandelbrot
 **Parameters**:
 - `Cre0` (float): Real component minimum (default: -1.05)
@@ -175,6 +160,8 @@ curl -X POST http://192.168.1.100/api/show \
 - `colors` (array of RGB arrays, optional): List of colors as `[r, g, b]` arrays. Defaults to a single warm white (`[255, 250, 230]`) when omitted.
 - `ranges` (array of floats, optional): Boundary percentages (0-100) where colors transition. **Must have exactly N-1 values for N colors.** If omitted, colors distribute equally. Note: ignored in gradient mode.
 - `gradient` (boolean, optional): If `true`, colors act as waypoints with smooth interpolation. If `false` (default), colors fill sections with sharp boundaries.
+
+**Note**: The old `r`/`g`/`b` single-color form is no longer accepted by the firmware and is silently ignored; use `colors` instead. (The MCP server converts legacy `{r, g, b}` params to `colors` for compatibility.)
 
 **Description**: Displays color sections across the LED strip. Perfect for flags, banners, multi-color patterns, and gradients. Colors are smoothly blended from the current state using SmoothBlend.
 
@@ -561,7 +548,7 @@ async function updateSolidColor() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 name: 'Solid',
-                params: { r, g, b }
+                params: { colors: [[r, g, b]] }
             })
         });
     } catch (error) {
@@ -576,11 +563,6 @@ async function updateSolidColor() {
 ```javascript
 // Show parameter schemas
 const showParams = {
-    'Solid': [
-        { name: 'r', label: 'Red', type: 'range', min: 0, max: 255, default: 255 },
-        { name: 'g', label: 'Green', type: 'range', min: 0, max: 255, default: 255 },
-        { name: 'b', label: 'Blue', type: 'range', min: 0, max: 255, default: 255 }
-    ],
     'Mandelbrot': [
         { name: 'Cre0', label: 'Cre0 (Real min)', type: 'number', step: 0.01, default: -1.05 },
         { name: 'Cim0', label: 'Cim0 (Imaginary min)', type: 'number', step: 0.01, default: -0.3616 },
@@ -660,7 +642,8 @@ sizes rather than a fixed per-slot budget.
 ```bash
 # 1. Set Solid to red
 curl -X POST http://device-ip/api/show \
-  -d '{"name":"Solid","params":{"r":255,"g":0,"b":0}}'
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Solid","params":{"colors":[[255,0,0]]}}'
 
 # 2. Restart device
 curl -X POST http://device-ip/api/restart
@@ -681,7 +664,7 @@ curl -X POST http://device-ip/api/show \
 
 # Partial parameters - should use defaults for missing
 curl -X POST http://device-ip/api/show \
-  -d '{"name":"Solid","params":{"r":255}}'  # g=255, b=255 (white→red blend)
+  -d '{"name":"Solid","params":{"colors":[[255,0,0]]}}'
 
 # Mandelbrot with partial parameters
 curl -X POST http://device-ip/api/show \
@@ -692,26 +675,26 @@ curl -X POST http://device-ip/api/show \
 
 ```javascript
 const colorPresets = {
-    'Red': {r:255, g:0, b:0},
-    'Green': {r:0, g:255, b:0},
-    'Blue': {r:0, g:0, b:255},
-    'White': {r:255, g:255, b:255},
-    'Warm White': {r:255, g:180, b:107},
-    'Orange': {r:255, g:100, b:0},
-    'Yellow': {r:255, g:255, b:0},
-    'Purple': {r:128, g:0, b:128},
-    'Pink': {r:255, g:192, b:203},
-    'Cyan': {r:0, g:255, b:255},
-    'Magenta': {r:255, g:0, b:255}
+    'Red': [[255, 0, 0]],
+    'Green': [[0, 255, 0]],
+    'Blue': [[0, 0, 255]],
+    'White': [[255, 255, 255]],
+    'Warm White': [[255, 180, 107]],
+    'Orange': [[255, 100, 0]],
+    'Yellow': [[255, 255, 0]],
+    'Purple': [[128, 0, 128]],
+    'Pink': [[255, 192, 203]],
+    'Cyan': [[0, 255, 255]],
+    'Magenta': [[255, 0, 255]]
 };
 
 // Apply preset
 async function applyPreset(name) {
-    const color = colorPresets[name];
+    const colors = colorPresets[name];
     await fetch('/api/show', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'Solid', params: color })
+        body: JSON.stringify({ name: 'Solid', params: { colors } })
     });
 }
 ```

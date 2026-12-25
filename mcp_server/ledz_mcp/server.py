@@ -38,7 +38,8 @@ default. Every tool accepts an optional 'device' name; omit it to use the
 default device. Use list_shows to discover available shows and get_status to
 see the current show, parameters, brightness, and network state. Show
 parameters are passed as a JSON object to set_show; see the ledz
-docs/SHOW_PARAMETERS.md for per-show parameter names."""
+docs/SHOW_PARAMETERS.md for per-show parameter names. Solid takes colors as a
+list of [r, g, b] triples, for example {"colors": [[255, 0, 0]]} for red."""
 
 
 def _check_index(name: str, value: int, minimum: int, maximum: int) -> None:
@@ -64,6 +65,33 @@ def _action_value(action: str) -> int:
     if action not in _ACTIONS:
         raise ToolError(f"action must be 'turn_off' or 'load_preset', got {action!r}")
     return _ACTIONS[action]
+
+
+def _normalize_solid_params(params: dict[str, Any]) -> dict[str, Any]:
+    """Convert legacy Solid {r, g, b} params to the canonical colors array."""
+    channels = ("r", "g", "b")
+    if not any(channel in params for channel in channels):
+        return params
+    if "colors" in params:
+        raise ToolError("Solid params must use either 'colors' or 'r'/'g'/'b', not both")
+    missing = [channel for channel in channels if channel not in params]
+    if missing:
+        raise ToolError(
+            "Solid color params require all of 'r', 'g', and 'b' "
+            f"(missing: {', '.join(missing)}); use 'colors': [[r, g, b]] instead"
+        )
+
+    rgb: list[int] = []
+    for channel in channels:
+        value = params[channel]
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ToolError(f"Solid color channel {channel!r} must be an integer, got {value!r}")
+        _check_index(channel, value, 0, 255)
+        rgb.append(value)
+
+    normalized = {key: value for key, value in params.items() if key not in channels}
+    normalized["colors"] = [rgb]
+    return normalized
 
 
 def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
@@ -112,15 +140,19 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
     ) -> dict[str, Any]:
         """Switch the device to a show, optionally with JSON parameters.
 
-        For example Solid takes {"r": 255, "g": 0, "b": 0} or
-        {"colors": [[255, 0, 0], [0, 0, 255]], "gradient": true}; MorseCode takes
-        {"message": "HELLO"}. Omitted parameters use the show's defaults.
+        For example Solid takes {"colors": [[255, 0, 0]]} for solid red or
+        {"colors": [[255, 0, 0], [0, 0, 255]], "gradient": true} for a gradient;
+        MorseCode takes {"message": "HELLO"}. Omitted parameters use the show's
+        defaults. Solid also accepts the legacy {"r": 255, "g": 0, "b": 0}
+        single-color form, which is converted to a colors array.
         """
         show_name = name.strip()
         if not show_name:
             raise ToolError("Show name must not be empty")
         payload: dict[str, Any] = {"name": show_name}
         if params is not None:
+            if show_name.lower() == "solid":
+                params = _normalize_solid_params(params)
             payload["params"] = params
         return request(device, "POST", "/api/show", payload)
 
