@@ -687,6 +687,36 @@ def test_tool_descriptions_distinguish_variants_from_presets_and_state_semantics
     assert "get_preset" in descriptions["list_presets"]
 
 
+def test_dangerous_tool_descriptions_require_explicit_request():
+    fake = FakeClient()
+    server = create_server(_registry(), fake)
+
+    async def run():
+        async with Client(server) as client:
+            tools = (await client.list_tools()).tools
+            return {
+                tool.name: " ".join((tool.description or "").lower().split())
+                for tool in tools
+            }
+
+    descriptions = asyncio.run(run())
+    for tool in (
+        "set_brightness",
+        "set_layout",
+        "set_countdown",
+        "set_schedule",
+        "pause_timer",
+        "cancel_timer",
+        "set_timezone",
+    ):
+        assert "only call this when the user explicitly" in descriptions[tool], tool
+    assert "does not require changing brightness" in descriptions["set_brightness"]
+    assert "recurring schedule/timer" in descriptions["set_schedule"]
+    assert "do not follow with brightness, timer, schedule, preset, or layout" in descriptions[
+        "set_show"
+    ]
+
+
 def test_explicit_device_selection():
     fake = FakeClient()
     server = create_server(_registry(), fake)

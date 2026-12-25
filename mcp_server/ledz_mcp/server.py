@@ -58,6 +58,12 @@ set_show afterward unless changing to a different show. Mutation responses
 return the effective device state and changed (false for an idempotent no-op),
 so callers can verify success without polling get_status or list_presets.
 
+Only perform actions the user explicitly requested. Never create, change, pause,
+or cancel timers or schedules, change brightness or layout, or switch presets as
+part of setting a show unless the user explicitly asked for that change. Use
+the smallest set of calls that satisfies the request, then stop; a successful
+mutation response confirms the resulting state without further polling.
+
 For custom parameters, pass a JSON object as params; see the ledz
 docs/SHOW_PARAMETERS.md for per-show parameter names. Solid takes colors as a
 list of [r, g, b] triples, for example {"colors": [[255, 0, 0]]} for red.
@@ -683,6 +689,11 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
         device presets managed by list_presets, get_preset, save_preset,
         load_preset, and delete_preset.
 
+        Applying the requested show/variant completes the request; do not
+        follow with brightness, timer, schedule, preset, or layout changes
+        unless the user explicitly requested them. Do not call set_show after
+        load_preset unless changing to a different show.
+
         Returns the resulting effective state (device, show, variant, params,
         active_preset) and changed (false when the state was already active).
         If the value passed as variant is actually a saved preset name, the
@@ -809,7 +820,12 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
 
     @mcp.tool()
     def set_brightness(brightness: int, device: str | None = None) -> dict[str, Any]:
-        """Set global LED brightness as an integer from 0 (off) to 255 (maximum)."""
+        """Set global LED brightness as an integer from 0 (off) to 255 (maximum).
+
+        Only call this when the user explicitly asks to change brightness.
+        Setting a show, variant, or preset does not require changing
+        brightness.
+        """
         _check_index("brightness", brightness, 0, 255)
         return request(device, "POST", "/api/brightness", {"value": brightness})
 
@@ -826,6 +842,10 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
         device: str | None = None,
     ) -> dict[str, Any]:
         """Update strip layout fields. Omitted fields keep their current values.
+
+        Only call this when the user explicitly asks to change strip layout.
+        Do not change layout as part of applying a show, variant, or preset
+        unless explicitly requested.
 
         dead_leds is the count of dead LEDs at the end; negative values split
         dead LEDs between both ends (see the ledz layout docs).
@@ -1059,7 +1079,11 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
         index: int | None = None,
         device: str | None = None,
     ) -> dict[str, Any]:
-        """Set a one-shot countdown timer (1 second to 7 days) to turn off LEDs or load a preset."""
+        """Set a one-shot countdown timer (1 second to 7 days) to turn off LEDs or load a preset.
+
+        Only call this when the user explicitly asks to create a countdown
+        timer. Do not create timers when applying a show, variant, or preset.
+        """
         _check_index("duration_seconds", duration_seconds, 1, 86400 * 7)
         action_value = _action_value(action)
         _check_index("preset_index", preset_index, 0, 7)
@@ -1085,6 +1109,10 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
         device: str | None = None,
     ) -> dict[str, Any]:
         """Set or replace a recurring schedule at a local time of day.
+
+        Only call this when the user explicitly asks to create or modify a
+        recurring schedule/timer. Do not use it when applying a show, variant,
+        or preset.
 
         days is an optional list of weekday names such as ["mon", "tue",
         "wed", "thu", "fri"]; omit it to run every day. brightness (0-255) is
@@ -1126,19 +1154,33 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
 
     @mcp.tool()
     def pause_timer(index: int, paused: bool, device: str | None = None) -> dict[str, Any]:
-        """Pause or resume a schedule in place without deleting it."""
+        """Pause or resume a schedule in place without deleting it.
+
+        Only call this when the user explicitly asks to pause or resume a timer
+        or schedule. Do not pause timers when applying a show, variant, or
+        preset.
+        """
         _check_index("index", index, 0, 11)
         return request(device, "POST", "/api/timers/pause", {"index": index, "paused": paused})
 
     @mcp.tool()
     def cancel_timer(index: int, device: str | None = None) -> dict[str, Any]:
-        """Cancel and clear a timer or schedule slot (index 0-11)."""
+        """Cancel and clear a timer or schedule slot (index 0-11).
+
+        Only call this when the user explicitly asks to cancel or delete a
+        timer or schedule. Do not cancel timers when applying a show, variant,
+        or preset.
+        """
         _check_index("index", index, 0, 11)
         return request(device, "DELETE", "/api/timers", {"index": index})
 
     @mcp.tool()
     def set_timezone(tz: str, device: str | None = None) -> dict[str, Any]:
-        """Set the device's POSIX timezone string, e.g. CET-1CEST,M3.5.0,M10.5.0/3."""
+        """Set the device's POSIX timezone string, e.g. CET-1CEST,M3.5.0,M10.5.0/3.
+
+        Only call this when the user explicitly asks to change the timezone.
+        Do not change the timezone when applying a show, variant, or preset.
+        """
         if not tz.strip():
             raise ToolError("Timezone string must not be empty")
         return request(device, "POST", "/api/timers/timezone", {"tz": tz.strip()})
