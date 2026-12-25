@@ -1,0 +1,17 @@
+services:
+  ledz-mcp:
+    build: .
+    # image: ghcr.io/oetztal/ledz-mcp:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Comma-separated name=url pairs. If the mDNS hostname does not resolve
+      # inside Docker's bridge network, use the device's IP address instead.
+      LEDZ_DEVICES: "living-room=http://ledz-aabbcc.local,desk=http://192.168.1.50"
+      LEDZ_DEFAULT_DEVICE: "living-room"
+    # Alternatively, mount a JSON config file:
+    # volumes:
+    #   - ./devices.json:/config/devices.json:ro
+    # environment:
+    #   LEDZ_DEVICES_FILE: /config/devices.json
+    restart: unless-stopped

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ledz-mcp"
+version = "0.1.0"
+description = "MCP server for controlling one or more ledz LED controllers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "mcp==2.4.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+ledz-mcp = "ledz_mcp.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["ledz_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

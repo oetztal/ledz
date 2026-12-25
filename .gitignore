@@ -34,3 +34,7 @@ node_modules/
 
 # Misc
 .DS_Store
+
+# Python packaging
+*.egg-info/
+.pytest_cache/

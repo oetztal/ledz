@@ -147,6 +147,24 @@ pio run -e adafruit_qtpy_esp32s3_nopsram -t upload
 | `/api/ota/check` | GET | Check for firmware updates |
 | `/api/ota/update` | POST | Install firmware update |
 
+## MCP Server
+
+A small Python MCP server that lets LLM clients control one or more ledz devices
+lives in [`mcp_server/`](mcp_server/README.md). It can be configured with
+`LEDZ_DEVICES` or a JSON devices file, and ships with a Docker image:
+
+```bash
+docker build -t ledz-mcp mcp_server
+docker run --rm -p 8000:8000 \
+  -e LEDZ_DEVICES="living-room=http://ledz-aabbcc.local,desk=http://192.168.1.50" \
+  -e LEDZ_DEFAULT_DEVICE=living-room \
+  ledz-mcp
+```
+
+The MCP endpoint is `http://localhost:8000/mcp`. See
+[`mcp_server/README.md`](mcp_server/README.md) for configuration, stdio mode,
+and host examples.
+
 ## Project Structure
 
 ```
@@ -167,6 +185,10 @@ src/
   strip/                # LED hardware abstraction
   task/                 # LED render task
   generated/            # Build-generated web asset headers
+mcp_server/
+  ledz_mcp/             # Python MCP server (HTTP API client + tools)
+  Dockerfile            # Container image
+  docker-compose.yml    # Compose example for multiple devices
 data/
   control.html          # Main control page
   settings.html         # Settings page
