@@ -13,12 +13,13 @@ class FakeClient:
     def __init__(self) -> None:
         self.calls: list[tuple[Device, str, str, dict[str, Any] | None]] = []
         self.error: LedzError | None = None
+        self.response: dict[str, Any] = {"ok": True}
 
     def request(self, device, method, path, payload=None):
         self.calls.append((device, method, path, payload))
         if self.error is not None:
             raise self.error
-        return {"ok": True}
+        return self.response
 
 
 def _registry(default: str | None = "living-room") -> DeviceRegistry:
@@ -112,6 +113,109 @@ def test_set_show_converts_lowercase_solid_rgb_params():
 
     _, _, _, payload = fake.calls[0]
     assert payload == {"name": "solid", "params": {"colors": [[0, 255, 0]]}}
+
+
+def test_set_show_forwards_trimmed_variant():
+    fake = FakeClient()
+    server = create_server(_registry(), fake)
+
+    result = call_tool(server, "set_show", {"name": " Solid ", "variant": " red "})
+
+    assert not result.is_error
+    device, method, path, payload = fake.calls[0]
+    assert device.name == "living-room"
+    assert (method, path) == ("POST", "/api/show")
+    assert payload == {"name": "Solid", "variant": "red"}
+
+
+def test_set_show_rejects_blank_variant_without_device_call():
+    fake = FakeClient()
+    server = create_server(_registry(), fake)
+
+    result = call_tool(server, "set_show", {"name": "Solid", "variant": "  "})
+
+    assert result.is_error
+    assert "Variant" in result.content[0].text
+    assert fake.calls == []
+
+
+def test_set_show_rejects_variant_and_params_without_device_call():
+    fake = FakeClient()
+    server = create_server(_registry(), fake)
+
+    result = call_tool(
+        server,
+        "set_show",
+        {"name": "Solid", "params": {"colors": [[255, 0, 0]]}, "variant": "red"},
+    )
+
+    assert result.is_error
+    assert "not both" in result.content[0].text
+    assert fake.calls == []
+
+
+def test_list_shows_passes_through_variants():
+    fake = FakeClient()
+    fake.response = {
+        "shows": [
+            {
+                "name": "Solid",
+                "description": "Static light",
+                "variants": [
+                    {
+                        "name": "red",
+                        "label": "Red",
+                        "params": {"colors": [[255, 0, 0]], "gradient": False},
+                    }
+                ],
+            },
+            {"name": "ColorRun", "description": "Colored dots", "variants": []},
+        ]
+    }
+    server = create_server(_registry(), fake)
+
+    result = call_tool(server, "list_shows")
+
+    assert not result.is_error
+    device, method, path, payload = fake.calls[0]
+    assert device.name == "living-room"
+    assert (method, path, payload) == ("GET", "/api/shows", None)
+    assert json.loads(result.content[0].text) == fake.response
+
+
+def test_user_preset_tools_target_presets_api():
+    fake = FakeClient()
+    fake.response = {"presets": [{"index": 0, "name": "party"}]}
+    server = create_server(_registry(), fake)
+
+    list_result = call_tool(server, "list_presets")
+    assert not list_result.is_error
+    assert json.loads(list_result.content[0].text) == fake.response
+    call_tool(server, "save_preset", {"name": " party "})
+    call_tool(server, "load_preset", {"name": "party"})
+    call_tool(server, "delete_preset", {"index": 2})
+
+    assert [(method, path, payload) for _, method, path, payload in fake.calls] == [
+        ("GET", "/api/presets", None),
+        ("POST", "/api/presets", {"name": "party"}),
+        ("POST", "/api/presets/load", {"name": "party"}),
+        ("DELETE", "/api/presets", {"index": 2}),
+    ]
+
+
+def test_tool_descriptions_distinguish_variants_from_presets():
+    fake = FakeClient()
+    server = create_server(_registry(), fake)
+
+    async def run():
+        async with Client(server) as client:
+            tools = (await client.list_tools()).tools
+            return {tool.name: tool.description or "" for tool in tools}
+
+    descriptions = asyncio.run(run())
+    assert "variant" in descriptions["list_shows"]
+    assert "variant" in descriptions["set_show"]
+    assert "preset" in descriptions["set_show"].lower()
 
 
 def test_explicit_device_selection():

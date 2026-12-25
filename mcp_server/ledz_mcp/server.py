@@ -35,11 +35,17 @@ _INSTRUCTIONS = """\
 Controls one or more ledz ESP32 LED controllers over their local HTTP API.
 Start with list_devices to see configured device names and which one is the
 default. Every tool accepts an optional 'device' name; omit it to use the
-default device. Use list_shows to discover available shows and get_status to
-see the current show, parameters, brightness, and network state. Show
-parameters are passed as a JSON object to set_show; see the ledz
-docs/SHOW_PARAMETERS.md for per-show parameter names. Solid takes colors as a
-list of [r, g, b] triples, for example {"colors": [[255, 0, 0]]} for red."""
+default device. Use list_shows to discover available shows, their descriptions,
+and their curated variants (each with name, label, and resolved parameters);
+use get_status to see the current show, parameters, brightness, and network
+state. To apply a curated show variant, call set_show with the show name and
+variant name (for example name="Solid", variant="red"). For custom parameters,
+pass a JSON object as params; see the ledz docs/SHOW_PARAMETERS.md for
+per-show parameter names. Solid takes colors as a list of [r, g, b] triples,
+for example {"colors": [[255, 0, 0]]} for red. Curated show variants
+(variant/variants) are built-in per-show presets and are distinct from
+user-defined presets saved on the device, which are managed with list_presets,
+save_preset, load_preset, and delete_preset."""
 
 
 def _check_index(name: str, value: int, minimum: int, maximum: int) -> None:
@@ -129,28 +135,48 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
 
     @mcp.tool()
     def list_shows(device: str | None = None) -> dict[str, Any]:
-        """List the LED shows supported by the device, with names and descriptions."""
+        """List the LED shows supported by the device, with names, descriptions, and curated variants.
+
+        Each show carries a variants array whose entries contain a variant name,
+        label, and resolved params. Shows without curated variants return an
+        empty variants array. Curated variants are distinct from user-defined
+        presets on the device (see list_presets).
+        """
         return request(device, "GET", "/api/shows")
 
     @mcp.tool()
     def set_show(
         name: str,
         params: dict[str, Any] | None = None,
+        variant: str | None = None,
         device: str | None = None,
     ) -> dict[str, Any]:
-        """Switch the device to a show, optionally with JSON parameters.
+        """Switch the device to a show, optionally selecting a curated variant or passing JSON parameters.
 
-        For example Solid takes {"colors": [[255, 0, 0]]} for solid red or
-        {"colors": [[255, 0, 0], [0, 0, 255]], "gradient": true} for a gradient;
-        MorseCode takes {"message": "HELLO"}. Omitted parameters use the show's
-        defaults. Solid also accepts the legacy {"r": 255, "g": 0, "b": 0}
-        single-color form, which is converted to a colors array.
+        Use variant to apply a curated per-show variant discovered from
+        list_shows (for example name="Solid", variant="red"). Pass variant and
+        params at most one of the two. For custom parameters, pass params as a
+        JSON object (for example Solid takes {"colors": [[255, 0, 0]]} for
+        solid red or {"colors": [[255, 0, 0], [0, 0, 255]], "gradient": true}
+        for a gradient; MorseCode takes {"message": "HELLO"}). Omitted
+        parameters use the show's defaults. Solid also accepts the legacy
+        {"r": 255, "g": 0, "b": 0} single-color form, which is converted to a
+        colors array. Curated show variants are distinct from user-defined
+        device presets managed by list_presets, save_preset, load_preset, and
+        delete_preset.
         """
         show_name = name.strip()
         if not show_name:
             raise ToolError("Show name must not be empty")
+        if params is not None and variant is not None:
+            raise ToolError("Pass either 'params' or 'variant', not both")
         payload: dict[str, Any] = {"name": show_name}
-        if params is not None:
+        if variant is not None:
+            variant_name = variant.strip()
+            if not variant_name:
+                raise ToolError("Variant must not be empty")
+            payload["variant"] = variant_name
+        elif params is not None:
             if show_name.lower() == "solid":
                 params = _normalize_solid_params(params)
             payload["params"] = params
@@ -192,7 +218,7 @@ def create_server(registry: DeviceRegistry, client: LedzClient) -> MCPServer:
 
     @mcp.tool()
     def list_presets(device: str | None = None) -> dict[str, Any]:
-        """List saved presets on the device."""
+        """List saved user-defined presets on the device (distinct from curated show variants)."""
         return request(device, "GET", "/api/presets")
 
     @mcp.tool()

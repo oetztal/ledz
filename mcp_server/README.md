@@ -8,6 +8,33 @@ Tools cover status and diagnostics, shows and show parameters, brightness,
 strip layout, presets, timers/schedules, OTA updates, and restart. Every tool
 takes an optional `device` argument, so one server can manage multiple devices.
 
+## Shows, variants, and presets
+
+`list_shows` proxies the device's `GET /api/shows` and returns each show with
+its `name`, `description`, and curated `variants` array. Each variant entry has
+a `name`, `label`, and resolved `params`; shows without curated variants return
+`"variants": []`.
+
+Apply a curated variant by calling `set_show` with its optional `variant`
+argument (the variant name comes from `list_shows`):
+
+```json
+{"name": "Solid", "variant": "red"}
+```
+
+Those tool arguments are sent to `POST /api/show` as `{"name": "Solid", "variant": "red"}`. For
+custom parameters, omit `variant` and pass `params` instead, for example
+`{"colors": [[255, 0, 0]]}` for Solid red. Passing both `params` and `variant`,
+or a blank `variant`, returns a tool error without contacting the device.
+Legacy Solid `{"r": 255, "g": 0, "b": 0}` params are still converted to the
+canonical `colors` array.
+
+Curated show variants are built-in, read-only per-show presets defined in
+`scripts/show_variants.json`. They are distinct from **user-defined presets**
+saved on the device (current show, parameters, and layout), which are managed
+with `list_presets`, `save_preset`, `load_preset`, and `delete_preset` through
+`/api/presets` and are not returned by `list_shows`.
+
 ## Configuration
 
 Devices can be configured with environment variables:

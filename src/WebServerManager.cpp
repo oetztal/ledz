@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdio>
+#include <cstring>
 
 #include "Config.h"
 #include "Log.h"
@@ -28,6 +29,7 @@
 #include "generated/timers_gz.h"
 #include "generated/common_gz.h"
 #include "generated/favicon_gz.h"
+#include "generated/show_variants.h"
 
 // Content type constants
 constexpr static auto CONTENT_TYPE_HTML = "text/html";
@@ -39,6 +41,9 @@ constexpr static auto CONTENT_TYPE_JSON = "application/json";
 constexpr static auto JSON_KEY_SUCCESS = "success";
 constexpr static auto JSON_KEY_VALUE = "value";
 constexpr static auto JSON_KEY_NAME = "name";
+constexpr static auto JSON_KEY_LABEL = "label";
+constexpr static auto JSON_KEY_VARIANT = "variant";
+constexpr static auto JSON_KEY_VARIANTS = "variants";
 constexpr static auto JSON_KEY_INDEX = "index";
 constexpr static auto JSON_KEY_SHOW_NAME = "show_name";
 constexpr static auto JSON_KEY_PARAMS = "params";
@@ -216,6 +221,23 @@ void WebServerManager::setupAPIRoutes() {
             JsonObject show = shows.add<JsonObject>();
             show[JSON_KEY_NAME] = showInfo.name;
             show["description"] = showInfo.description;
+
+            JsonArray variants = show[JSON_KEY_VARIANTS].to<JsonArray>();
+            if (const ShowVariants::ShowEntry* entry = ShowVariants::findByName(showInfo.name.c_str());
+                entry != nullptr) {
+                for (std::size_t i = 0; i < entry->num_variants; ++i) {
+                    const ShowVariants::Variant& variantInfo = entry->variants[i];
+                    JsonObject variant = variants.add<JsonObject>();
+                    variant[JSON_KEY_NAME] = variantInfo.name;
+                    variant[JSON_KEY_LABEL] = variantInfo.label;
+                    JsonDocument paramsDoc;
+                    if (DeserializationError error = deserializeJson(paramsDoc, variantInfo.params_json); error) {
+                        variant[JSON_KEY_PARAMS].to<JsonObject>();
+                    } else {
+                        variant[JSON_KEY_PARAMS] = paramsDoc.as<JsonObject>();
+                    }
+                }
+            }
         }
 
         String response;
@@ -235,7 +257,42 @@ void WebServerManager::setupAPIRoutes() {
 
                 // Get parameters if provided
                 String paramsJson;
-                if (!doc[JSON_KEY_PARAMS].isNull()) {
+                const JsonVariantConst variantVar = doc[JSON_KEY_VARIANT];
+                if (!variantVar.isNull()) {
+                    const char* variantName = variantVar.is<const char*>() ? variantVar.as<const char*>() : nullptr;
+                    if (variantName == nullptr || variantName[0] == '\0') {
+                        request->send(400, CONTENT_TYPE_JSON,
+                                      R"({"success":false,"error":"Variant must be a non-empty string"})");
+                        return;
+                    }
+                    if (!doc[JSON_KEY_PARAMS].isNull()) {
+                        request->send(400, CONTENT_TYPE_JSON,
+                                      R"({"success":false,"error":"Cannot specify both params and variant"})");
+                        return;
+                    }
+
+                    const ShowVariants::ShowEntry* showEntry = ShowVariants::findByName(showName);
+                    const ShowVariants::Variant* matchedVariant = nullptr;
+                    if (showEntry != nullptr) {
+                        for (std::size_t i = 0; i < showEntry->num_variants; ++i) {
+                            if (std::strcmp(showEntry->variants[i].name, variantName) == 0) {
+                                matchedVariant = &showEntry->variants[i];
+                                break;
+                            }
+                        }
+                    }
+
+                    if (matchedVariant == nullptr) {
+                        JsonDocument errorDoc;
+                        errorDoc[JSON_KEY_SUCCESS] = false;
+                        errorDoc["error"] = String("Unknown variant '") + variantName + "' for show '" + showName + "'";
+                        String errorResponse;
+                        serializeJson(errorDoc, errorResponse);
+                        request->send(400, CONTENT_TYPE_JSON, errorResponse);
+                        return;
+                    }
+                    paramsJson = matchedVariant->params_json;
+                } else if (!doc[JSON_KEY_PARAMS].isNull()) {
                     JsonObjectConst params = doc[JSON_KEY_PARAMS];
                     serializeJson(params, paramsJson);
                 } else {

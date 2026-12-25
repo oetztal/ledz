@@ -47,6 +47,85 @@ lambda remain as defense-in-depth but are normally unreachable.
 
 ## API Usage
 
+### Discover Shows and Curated Variants
+
+**Endpoint**: `GET /api/shows`
+
+Returns every show with its `name` and `description`, plus a `variants` array.
+Each variant is a curated preset from `scripts/show_variants.json` with its
+`name`, `label`, and resolved `params`. Shows without curated variants (for
+example `ColorRun` and `Jump`) return `"variants": []`.
+
+```bash
+curl http://192.168.1.100/api/shows
+```
+
+Example response fragment:
+
+```json
+{
+  "shows": [
+    {
+      "name": "Solid",
+      "description": "Static light: ...",
+      "variants": [
+        {
+          "name": "ukraine",
+          "label": "Ukraine flag",
+          "params": {"colors": [[0,87,183],[255,215,0]], "gradient": false}
+        },
+        {
+          "name": "red",
+          "label": "Red",
+          "params": {"colors": [[255,0,0]], "gradient": false}
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Apply a Curated Variant
+
+**Endpoint**: `POST /api/show`
+
+Send the show `name` together with the curated variant's `variant` name. The
+device resolves the variant's parameters from the generated show-variants table
+and applies and persists them exactly as if they were sent in `params`.
+
+**Example: Set Solid to the Red variant**
+```bash
+curl -X POST http://192.168.1.100/api/show \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Solid","variant":"red"}'
+```
+
+**Example: Apply the Rainbow timefreeze variant**
+```bash
+curl -X POST http://192.168.1.100/api/show \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Rainbow","variant":"timefreeze"}'
+```
+
+**Error cases** (all return HTTP `400` with
+`{"success":false,"error":"..."}` and leave the current show unchanged):
+
+- Empty or non-string `variant`, for example `{"name":"Solid","variant":""}`.
+- Unknown variant name, for example `{"name":"Solid","variant":"does-not-exist"}`.
+- `variant` combined with `params`, for example
+  `{"name":"Solid","variant":"red","params":{"colors":[[0,0,0]]}}`.
+- A show with no curated variants, for example
+  `{"name":"ColorRun","variant":"red"}`.
+
+Omitting `variant` keeps the existing `params`/no-params behavior unchanged.
+
+> **Curated variants vs. user presets:** the variants exposed by
+> `GET /api/shows` are built-in, read-only presets defined in
+> `scripts/show_variants.json` and selected with `variant`. User-defined presets
+> are saved on the device (current show, parameters, and layout) and managed
+> separately through `GET/POST/DELETE /api/presets` and
+> `POST /api/presets/load`; they are not curated show variants.
+
 ### Change Show with Parameters
 
 **Endpoint**: `POST /api/show`
