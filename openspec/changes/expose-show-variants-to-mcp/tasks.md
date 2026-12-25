@@ -16,7 +16,7 @@
 
 - [x] 3.1 Run `pio run -e adafruit_qtpy_esp32s3_nopsram` and `pio test -e native`; verify both succeed with no regressions.
 - [x] 3.2 Run `pytest -q mcp_server/tests`; verify all MCP server tests pass.
-- [ ] 3.3 Against the reachable test device (`http://jungs-leds`) and a local MCP server pointed at it, verify: `GET /api/shows` includes `Solid.variants` with `red` params; `POST /api/show` with `{"name":"Solid","variant":"red"}` results in `GET /api/status` reporting Solid with `{"colors":[[255,0,0]],"gradient":false}`; invalid/empty variant and variant+params return 400 and leave status unchanged; MCP `list_shows` exposes variants and `set_show(..., variant="red")` applies them.
+- [x] 3.3 Against the reachable test device (`http://jungs-leds`) and a local MCP server pointed at it, verify: `GET /api/shows` includes `Solid.variants` with `red` params; `POST /api/show` with `{"name":"Solid","variant":"red"}` results in `GET /api/status` reporting Solid with `{"colors":[[255,0,0]],"gradient":false}`; invalid/empty variant and variant+params return 400 and leave status unchanged; MCP `list_shows` exposes variants and `set_show(..., variant="red")` applies them.
 
 ## Workflow follow-up
 
