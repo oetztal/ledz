@@ -510,6 +510,74 @@
       }
     ]
   },
+  "Ripple": {
+    "description": "Drops fall at random onto calm water: fading waves spread both ways, overlap, and slightly recolour the base colour",
+    "default": {
+      "params": {
+        "r": 10,
+        "g": 50,
+        "b": 120,
+        "mode": "brightness",
+        "probability": 0.02,
+        "speed": 0.5,
+        "wavelength": 12,
+        "reach": 80,
+        "intensity": 0.8,
+        "hue_step": 5
+      }
+    },
+    "variants": [
+      {
+        "name": "rain",
+        "label": "Rain",
+        "params": {
+          "r": 20,
+          "g": 60,
+          "b": 90,
+          "mode": "brightness",
+          "probability": 0.12,
+          "speed": 0.4,
+          "wavelength": 6,
+          "reach": 25,
+          "intensity": 0.9,
+          "hue_step": 1
+        }
+      },
+      {
+        "name": "pond",
+        "label": "Pond",
+        "iterations": 2000,
+        "params": {
+          "r": 0,
+          "g": 70,
+          "b": 60,
+          "mode": "brightness",
+          "probability": 0.005,
+          "speed": 0.3,
+          "wavelength": 24,
+          "reach": 200,
+          "intensity": 0.8,
+          "hue_step": 10
+        }
+      },
+      {
+        "name": "glint",
+        "label": "Glint",
+        "params": {
+          "r": 10,
+          "g": 60,
+          "b": 160,
+          "mode": "chroma",
+          "probability": 0.02,
+          "speed": 0.5,
+          "wavelength": 12,
+          "reach": 100,
+          "intensity": 1.0,
+          "hue_step": 5
+        }
+      }
+    ]
+  },
   "TheaterChase": {
     "description": "Evenly spaced rainbow dots march along the strip, like lights around a theater marquee",
     "iterations": 300,

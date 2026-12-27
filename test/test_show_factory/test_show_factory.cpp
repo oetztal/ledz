@@ -5,6 +5,7 @@
 #include "show/Tunnel.h"
 #include "show/Echo.h"
 #include "show/Christmas.h"
+#include "show/Ripple.h"
 #include "../MockStrip.h"
 #include <chrono>
 #include <cstring>
@@ -169,9 +170,9 @@ void tearDown() {
 // --- registration -----------------------------------------------------------
 
 void test_all_shows_are_registered() {
-    const char* expected[] = {"Solid",        "Fire",      "Starlight", "Stroboscope", "ColorRun",
-                              "Jump",         "Rainbow",   "Wave",      "Tunnel",      "Echo",
-                              "TheaterChase", "MorseCode", "Chaos",     "Mandelbrot",  "Christmas"};
+    const char* expected[] = {"Solid",   "Fire",       "Starlight", "Stroboscope", "ColorRun",     "Jump",
+                              "Rainbow", "Wave",       "Tunnel",    "Echo",        "TheaterChase", "MorseCode",
+                              "Chaos",   "Mandelbrot", "Christmas", "Ripple"};
     const size_t count = sizeof(expected) / sizeof(expected[0]);
 
     TEST_ASSERT_EQUAL(count, factory->listShows().size());
@@ -562,6 +563,55 @@ void test_christmas_unknown_fields_are_ignored() {
     TEST_ASSERT_EQUAL(5, christmas.fadeCycles());
 }
 
+// --- Ripple parameter parsing -----------------------------------------------
+
+static const Show::Ripple& asRipple(const std::unique_ptr<Show::Show>& show) {
+    TEST_ASSERT_NOT_NULL(show.get());
+    const auto* ripple = dynamic_cast<const Show::Ripple*>(show.get());
+    TEST_ASSERT_NOT_NULL_MESSAGE(ripple, "not a Ripple");
+    return *ripple;
+}
+
+void test_ripple_defaults_from_empty_params() {
+    auto show = factory->createShow("Ripple", "{}");
+    const auto& ripple = asRipple(show);
+    TEST_ASSERT_EQUAL_HEX32(0x0A3278, ripple.baseColor());
+    TEST_ASSERT_TRUE(ripple.mode() == Show::RippleMode::Brightness);
+    TEST_ASSERT_EQUAL_FLOAT(0.02f, ripple.probability());
+    TEST_ASSERT_EQUAL_FLOAT(0.5f, ripple.speed());
+    TEST_ASSERT_EQUAL_FLOAT(12.0f, ripple.wavelength());
+    TEST_ASSERT_EQUAL_FLOAT(80.0f, ripple.reach());
+    TEST_ASSERT_EQUAL_FLOAT(0.8f, ripple.intensity());
+    TEST_ASSERT_EQUAL_FLOAT(5.0f, ripple.hueStep());
+}
+
+void test_ripple_partial_overrides_keep_defaults() {
+    auto show = factory->createShow("Ripple", R"({"mode":"chroma","reach":150})");
+    const auto& ripple = asRipple(show);
+    TEST_ASSERT_TRUE(ripple.mode() == Show::RippleMode::Chroma);
+    TEST_ASSERT_EQUAL_FLOAT(150.0f, ripple.reach());
+    TEST_ASSERT_EQUAL_HEX32(0x0A3278, ripple.baseColor());
+    TEST_ASSERT_EQUAL_FLOAT(0.02f, ripple.probability());
+    TEST_ASSERT_EQUAL_FLOAT(5.0f, ripple.hueStep());
+}
+
+void test_ripple_out_of_range_values_are_clamped() {
+    auto show = factory->createShow(
+        "Ripple", R"({"probability":2,"speed":0,"wavelength":1,"reach":5000,"intensity":-1,"hue_step":400})");
+    const auto& ripple = asRipple(show);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, ripple.probability());
+    TEST_ASSERT_EQUAL_FLOAT(0.05f, ripple.speed());
+    TEST_ASSERT_EQUAL_FLOAT(2.0f, ripple.wavelength());
+    TEST_ASSERT_EQUAL_FLOAT(1000.0f, ripple.reach());
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, ripple.intensity());
+    TEST_ASSERT_EQUAL_FLOAT(180.0f, ripple.hueStep());
+}
+
+void test_ripple_unknown_mode_falls_back_to_brightness() {
+    auto show = factory->createShow("Ripple", R"({"mode":"hue"})");
+    TEST_ASSERT_TRUE(asRipple(show).mode() == Show::RippleMode::Brightness);
+}
+
 int runUnityTests() {
     renderAll();
 
@@ -603,6 +653,11 @@ int runUnityTests() {
     RUN_TEST(test_christmas_partial_overrides_keep_defaults);
     RUN_TEST(test_christmas_out_of_range_values_are_clamped);
     RUN_TEST(test_christmas_unknown_fields_are_ignored);
+
+    RUN_TEST(test_ripple_defaults_from_empty_params);
+    RUN_TEST(test_ripple_partial_overrides_keep_defaults);
+    RUN_TEST(test_ripple_out_of_range_values_are_clamped);
+    RUN_TEST(test_ripple_unknown_mode_falls_back_to_brightness);
 
     return UNITY_END();
 }

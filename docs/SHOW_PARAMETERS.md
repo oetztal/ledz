@@ -16,6 +16,7 @@ ledz now supports configurable parameters for shows. Parameters are passed as JS
 - **Rainbow Show**: `time_step` and `pixel_step` sliders
 - **Tunnel Show**: Zoom, decay, hue speed, warp, push, and pulse
 - **Echo Show**: Particles, speed, trail decay, and hue drift
+- **Ripple Show**: Base color, mode, drop probability, speed, wavelength, reach, intensity, and hue step
 - **Christmas Show**: Speed, rotation cycles, chunk cycles, and fade cycles
 
 Each parameterized show also exposes a **preset selector** populated from
@@ -426,6 +427,38 @@ Out-of-range values are clamped.
 {"particles": 1, "speed": 0.5, "decay": 0.99, "hue_speed": 0.3}
 ```
 
+### Ripple
+**Behavior**: Stones thrown into water. The strip rests at a base colour; drops land at random positions with random strength, and each sends a short train of crests and troughs in both directions that fades out with distance. Overlapping ripples add up, so they reinforce or cancel each other. Waves run off the strip ends without reflecting. Each wave front also turns the hue of the background it passes by a small constant step. This change travels on to both strip ends after the wave itself has faded, so the background stays one colour and slowly moves around the colour wheel.
+
+**Parameters**:
+- `r`, `g`, `b` (int, default: `10`, `50`, `120`): Base colour.
+- `mode` (string, default: `"brightness"`): What the waves change. `"brightness"` makes crests lighter and troughs darker in the same hue. `"chroma"` makes crests paler and troughs more saturated. Unknown values fall back to `"brightness"`.
+- `probability` (float, default: `0.02`, range `0.0`–`1.0`): Chance of a new drop per frame. Higher values make more ripples overlap; at most 16 are active at once.
+- `speed` (float, default: `0.5`, range `0.05`–`4.0`): Pixels per frame a wave travels.
+- `wavelength` (float, default: `12`, range `2`–`100`): Pixels from one crest to the next. A wave train is two wavelengths long.
+- `reach` (float, default: `80`, range `1`–`1000`): Pixels a ripple travels before it has faded out completely.
+- `intensity` (float, default: `0.8`, range `0.0`–`1.0`): How strongly the waves change the base colour.
+- `hue_step` (float, default: `5`, range `-180`–`180`): Degrees each wave front turns the background hue. The steps add up; negative values go around the colour wheel the other way. `0` keeps the base colour fixed. At most 64 changes travel at once; further ripples then leave the hue alone.
+
+Out-of-range values are clamped.
+
+**Choosing a base colour**: A base with a channel at 255 is already as bright as it can be, so `brightness` mode shows only the dark troughs; pick a darker base to see bright crests. Grey and white have no hue, so `chroma` mode and `hue_step` have no effect on them.
+
+**Example JSON**:
+```json
+// Default
+{"r": 10, "g": 50, "b": 120, "mode": "brightness", "probability": 0.02, "speed": 0.5, "wavelength": 12, "reach": 80, "intensity": 0.8, "hue_step": 5}
+
+// Rain: many small, short ripples
+{"r": 20, "g": 60, "b": 90, "mode": "brightness", "probability": 0.12, "speed": 0.4, "wavelength": 6, "reach": 25, "intensity": 0.9, "hue_step": 1}
+
+// Pond: rare, wide, slow ripples
+{"r": 0, "g": 70, "b": 60, "mode": "brightness", "probability": 0.005, "speed": 0.3, "wavelength": 24, "reach": 200, "intensity": 0.8, "hue_step": 10}
+
+// Glint: pale highlights on saturated blue
+{"r": 10, "g": 60, "b": 160, "mode": "chroma", "probability": 0.02, "speed": 0.5, "wavelength": 12, "reach": 100, "intensity": 1.0, "hue_step": 5}
+```
+
 ### Christmas
 **Behavior**: An endless festive loop of red and green candy-cane patterns. The show runs three phases in order and then repeats: it scrolls a 66-entry palette one pixel per step, blends between two alternating red/green block layouts, and fades the whole strip between warm red and dark green. The palette holds 29 warm-red pixels, an eight-step ramp to dark green, 21 dark-green pixels, and the same ramp reversed. The block phase uses 60-pixel blocks on a 120-pixel period. Every blend, hold and rotation step is paced from wall-clock time, so the LED task never blocks.
 
@@ -708,6 +741,7 @@ Parameters are automatically saved to NVS when a show is changed. On restart:
 - **ShowCommand**: `char *show_name` and `char *params_json` are heap-allocated with `strdup()` when the command is queued and freed by the LED task after it is processed. The struct itself is fixed-size; the JSON length is unbounded.
 - **ShowConfig**: `params_json[256]` is the one fixed buffer — the NVS-persisted parameter string is truncated to 255 characters.
 - **Feedback shows** (Tunnel, Echo): keep two float RGB frame buffers, 24 bytes per LED (7.2 KB at 300 LEDs, 24 KB at 1000). They are allocated on the show's first frame and freed when the show is replaced.
+- **Ripple**: keeps two floats per LED (2.4 KB at 300 LEDs), allocated on the first frame.
 - **Heap usage**: ArduinoJson 7 `JsonDocument` grows on demand, so parsing allocates roughly what the payload needs rather than a fixed buffer. There is no compile-time capacity to tune and no silent truncation when a payload outgrows one.
 
 The command queue holds at most `SHOW_COMMAND_QUEUE_SIZE` (5) commands; because
