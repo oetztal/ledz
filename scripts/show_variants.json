@@ -684,18 +684,6 @@
     },
     "variants": [
       {
-        "name": "deep-zoom",
-        "label": "Deep zoom on cardioid cusp",
-        "params": {
-          "Cre0": 0.25604447200014124,
-          "Cim0": -0.0007223570865966194,
-          "Cim1": -0.0007195137145147745,
-          "scale": 5,
-          "max_iterations": 200,
-          "color_scale": 10
-        }
-      },
-      {
         "name": "mid-zoom",
         "label": "Mid-zoom near period-2 bulb",
         "params": {
