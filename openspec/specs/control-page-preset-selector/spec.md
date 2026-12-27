@@ -31,8 +31,8 @@ The selector SHALL offer the show's factory `default` first, followed by each cu
 
 #### Scenario: Mandelbrot labels come from the manifest
 - **WHEN** the user opens the Mandelbrot preset selector
-- **THEN** the options are `Default`, `Deep zoom on cardioid cusp`, `Wide overview of the set`, and the remaining curated labels declared in `scripts/show_variants.json`
-- **THEN** no option text is the raw variant key (`deep-zoom`, `wide-overview`, …)
+- **THEN** the options are `Default`, `Deep zoom on cardioid cusp`, `Mid-zoom near period-2 bulb`, and the remaining curated labels declared in `scripts/show_variants.json`
+- **THEN** no option text is the raw variant key (`deep-zoom`, `mid-zoom`, …)
 
 #### Scenario: Wave labels come from the manifest
 - **WHEN** the user opens the Wave preset selector
