@@ -523,7 +523,8 @@
         "wavelength": 12,
         "reach": 80,
         "intensity": 0.8,
-        "hue_step": 5
+        "hue_step": 5,
+        "hue_range": 180
       }
     },
     "variants": [
@@ -540,7 +541,8 @@
           "wavelength": 6,
           "reach": 25,
           "intensity": 0.9,
-          "hue_step": 1
+          "hue_step": 1,
+          "hue_range": 180
         }
       },
       {
@@ -557,7 +559,8 @@
           "wavelength": 24,
           "reach": 200,
           "intensity": 0.8,
-          "hue_step": 10
+          "hue_step": 10,
+          "hue_range": 180
         }
       },
       {
@@ -573,7 +576,26 @@
           "wavelength": 12,
           "reach": 100,
           "intensity": 1.0,
-          "hue_step": 5
+          "hue_step": 5,
+          "hue_range": 180
+        }
+      },
+      {
+        "name": "tide",
+        "label": "Tide",
+        "iterations": 3000,
+        "params": {
+          "r": 10,
+          "g": 50,
+          "b": 120,
+          "mode": "brightness",
+          "probability": 0.02,
+          "speed": 0.5,
+          "wavelength": 12,
+          "reach": 80,
+          "intensity": 0.8,
+          "hue_step": 5,
+          "hue_range": 30
         }
       }
     ]

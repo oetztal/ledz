@@ -139,29 +139,30 @@ namespace Show::Factory {
                          return std::make_unique<Echo>(particles, speed, decay, hue_speed);
                      });
 
-        registerShow("Ripple",
-                     "Drops fall at random onto calm water: fading waves spread both ways, overlap, and slightly "
-                     "recolour the base colour",
-                     [](const JsonDocument& doc) {
-                         auto r = static_cast<uint8_t>(doc["r"] | 10);
-                         auto g = static_cast<uint8_t>(doc["g"] | 50);
-                         auto b = static_cast<uint8_t>(doc["b"] | 120);
-                         const char* mode_str = doc["mode"] | "brightness";
-                         RippleMode mode =
-                             (strcmp(mode_str, "chroma") == 0) ? RippleMode::Chroma : RippleMode::Brightness;
-                         float probability = doc["probability"] | 0.02f;
-                         float speed = doc["speed"] | 0.5f;
-                         float wavelength = doc["wavelength"] | 12.0f;
-                         float reach = doc["reach"] | 80.0f;
-                         float intensity = doc["intensity"] | 0.8f;
-                         float hue_step = doc["hue_step"] | 5.0f;
-                         ESP_LOGI(TAG,
-                                  "Creating Ripple RGB(%d,%d,%d), mode=%s, probability=%.3f, speed=%.2f, "
-                                  "wavelength=%.1f, reach=%.1f, intensity=%.2f, hue_step=%.1f",
-                                  r, g, b, mode_str, probability, speed, wavelength, reach, intensity, hue_step);
-                         return std::make_unique<Ripple>(r, g, b, mode, probability, speed, wavelength, reach,
-                                                         intensity, hue_step);
-                     });
+        registerShow(
+            "Ripple",
+            "Drops fall at random onto calm water: fading waves spread both ways, overlap, and slightly "
+            "recolour the base colour",
+            [](const JsonDocument& doc) {
+                auto r = static_cast<uint8_t>(doc["r"] | 10);
+                auto g = static_cast<uint8_t>(doc["g"] | 50);
+                auto b = static_cast<uint8_t>(doc["b"] | 120);
+                const char* mode_str = doc["mode"] | "brightness";
+                RippleMode mode = (strcmp(mode_str, "chroma") == 0) ? RippleMode::Chroma : RippleMode::Brightness;
+                float probability = doc["probability"] | 0.02f;
+                float speed = doc["speed"] | 0.5f;
+                float wavelength = doc["wavelength"] | 12.0f;
+                float reach = doc["reach"] | 80.0f;
+                float intensity = doc["intensity"] | 0.8f;
+                float hue_step = doc["hue_step"] | 5.0f;
+                float hue_range = doc["hue_range"] | 180.0f;
+                ESP_LOGI(TAG,
+                         "Creating Ripple RGB(%d,%d,%d), mode=%s, probability=%.3f, speed=%.2f, "
+                         "wavelength=%.1f, reach=%.1f, intensity=%.2f, hue_step=%.1f, hue_range=%.1f",
+                         r, g, b, mode_str, probability, speed, wavelength, reach, intensity, hue_step, hue_range);
+                return std::make_unique<Ripple>(r, g, b, mode, probability, speed, wavelength, reach, intensity,
+                                                hue_step, hue_range);
+            });
 
         registerShow("TheaterChase",
                      "Evenly spaced rainbow dots march along the strip, like lights around a theater marquee",

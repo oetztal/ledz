@@ -12,6 +12,9 @@ namespace {
     // Length of a wave train in wavelengths.
     constexpr float kTrainWavelengths = 2.0f;
 
+    // A hue range of half the colour wheel to either side is no limit.
+    constexpr float kFullHueRange = 180.0f;
+
     uint8_t toChannel(float value) {
         return static_cast<uint8_t>(std::clamp(value, 0.0f, 255.0f) + 0.5f);
     }
@@ -19,12 +22,12 @@ namespace {
 
 namespace Show {
     Ripple::Ripple(uint8_t r, uint8_t g, uint8_t b, RippleMode mode, float probability, float speed, float wavelength,
-                   float reach, float intensity, float hue_step)
+                   float reach, float intensity, float hue_step, float hue_range)
         : base_(Support::Color::from_rgb(r, g, b)), mode_(mode), probability_(std::clamp(probability, 0.0f, 1.0f)),
           speed_(std::clamp(speed, 0.05f, 4.0f)), wavelength_(std::clamp(wavelength, 2.0f, 100.0f)),
           reach_(std::clamp(reach, 1.0f, 1000.0f)), intensity_(std::clamp(intensity, 0.0f, 1.0f)),
-          hue_step_(std::clamp(hue_step, -180.0f, 180.0f)), min_channel_(std::min({r, g, b})),
-          max_channel_(std::max({r, g, b})) {
+          hue_step_(std::clamp(hue_step, -180.0f, 180.0f)), hue_range_(std::clamp(hue_range, 0.0f, 180.0f)),
+          min_channel_(std::min({r, g, b})), max_channel_(std::max({r, g, b})) {
         const float chroma = max_channel_ - min_channel_;
         if (chroma > 0.0f) {
             const auto red = static_cast<float>(r);
@@ -76,7 +79,10 @@ namespace Show {
             if (hue.front - trainLength() < std::max(hue.origin, last - hue.origin)) {
                 hue_fronts_[kept++] = hue;
             } else {
-                settled_hue_ = std::fmod(settled_hue_ + hue_step_, 360.0f);
+                // Both the colour wheel and the swing in limitHue() repeat
+                // after this many degrees.
+                const float period = hue_range_ < kFullHueRange ? 4.0f * hue_range_ : 360.0f;
+                settled_hue_ = period > 0.0f ? std::fmod(settled_hue_ + hue_step_, period) : 0.0f;
             }
         }
         active_fronts_ = kept;
@@ -96,6 +102,21 @@ namespace Show {
 
     float Ripple::trainLength() const {
         return kTrainWavelengths * wavelength_;
+    }
+
+    float Ripple::limitHue(float turned) const {
+        if (hue_range_ >= kFullHueRange) {
+            return turned;
+        }
+        if (hue_range_ == 0.0f) {
+            return 0.0f;
+        }
+        // Swing from 0 to +range, back to -range and to 0 again.
+        float phase = std::fmod(turned + hue_range_, 4.0f * hue_range_);
+        if (phase < 0.0f) {
+            phase += 4.0f * hue_range_;
+        }
+        return phase < 2.0f * hue_range_ ? phase - hue_range_ : 3.0f * hue_range_ - phase;
     }
 
     void Ripple::addHeights(const Drop& ripple) {
@@ -129,6 +150,9 @@ namespace Show {
                     hue_offsets_[i] += hue_step_ * std::min(behind / train, 1.0f);
                 }
             }
+        }
+        for (float& offset : hue_offsets_) {
+            offset = limitHue(offset);
         }
     }
 

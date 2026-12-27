@@ -33,7 +33,8 @@ its local base colour.
 
 As a wave front passes a pixel, that pixel's local base hue SHALL turn by
 `hue_step` degrees, regardless of the ripple's strength and of the distance
-travelled. The steps of successive ripples SHALL add up.
+travelled. The steps of successive ripples SHALL add up, within the limit set
+by `hue_range`.
 
 #### Scenario: Changed water behind the wave
 
@@ -70,6 +71,33 @@ once; ripples started beyond that limit SHALL leave the hue unchanged.
 
 - **WHEN** the show has run for a long time and no hue change is still travelling
 - **THEN** every pixel has the same resting colour
+
+### Requirement: The background hue can stay near the chosen colour
+
+With `hue_range` below 180 the background hue SHALL never be more than
+`hue_range` degrees away from the configured base hue. At the limit it SHALL
+turn back and swing towards the opposite limit. With `hue_range` 180 the hue
+SHALL go round the whole colour wheel without turning back.
+
+#### Scenario: Turning back
+
+- **WHEN** `hue_range` is 20, `hue_step` is 15 and two waves have passed the whole strip
+- **THEN** the hue offset is 15 degrees after the first and 10 degrees after the second, on its way back
+
+#### Scenario: Both sides
+
+- **WHEN** the show has run long enough for many waves
+- **THEN** the hue has moved to both sides of the base hue and never beyond the limit
+
+#### Scenario: Whole colour wheel
+
+- **WHEN** `hue_range` is 180
+- **THEN** the hue keeps turning in one direction
+
+#### Scenario: No range
+
+- **WHEN** `hue_range` is 0
+- **THEN** the background keeps the configured base colour whatever `hue_step` is
 
 ### Requirement: Drops occur at random
 
@@ -192,13 +220,13 @@ the fully saturated colour of the same hue.
 The show SHALL accept `r`, `g`, `b` (default 10, 50, 120), `mode` (default
 `brightness`), `probability` (default 0.02, range 0-1), `speed` (default 0.5,
 range 0.05-4), `wavelength` (default 12, range 2-100), `reach` (default 80,
-range 1-1000), `intensity` (default 0.8, range 0-1) and `hue_step` (default 5,
-range -180 to 180). Out-of-range values of the last six SHALL be clamped.
+range 1-1000), `intensity` (default 0.8, range 0-1), `hue_step` (default 5,
+range -180 to 180) and `hue_range` (default 180, range 0-180). Out-of-range values of the last seven SHALL be clamped.
 
 #### Scenario: Empty parameters
 
 - **WHEN** the show is created with `{}`
-- **THEN** all ten parameters have their default values
+- **THEN** all eleven parameters have their default values
 
 #### Scenario: Partial parameters
 
@@ -207,8 +235,8 @@ range -180 to 180). Out-of-range values of the last six SHALL be clamped.
 
 #### Scenario: Out-of-range values
 
-- **WHEN** the show is created with `{"probability":2,"speed":0,"wavelength":1,"reach":5000,"intensity":-1,"hue_step":400}`
-- **THEN** the values used are 1, 0.05, 2, 1000, 0 and 180
+- **WHEN** the show is created with `{"probability":2,"speed":0,"wavelength":1,"reach":5000,"intensity":-1,"hue_step":400,"hue_range":-5}`
+- **THEN** the values used are 1, 0.05, 2, 1000, 0, 180 and 0
 
 #### Scenario: Unknown mode
 
@@ -218,13 +246,14 @@ range -180 to 180). Out-of-range values of the last six SHALL be clamped.
 ### Requirement: Ripple is offered with curated presets
 
 The show SHALL be registered as `Ripple`, and the variants manifest SHALL
-contain its complete default parameters and the presets Rain, Pond and Glint.
-Glint SHALL use `chroma` mode.
+contain its complete default parameters and the presets Rain, Pond, Glint and
+Tide.
+Glint SHALL use `chroma` mode, and Tide SHALL limit the hue range.
 
 #### Scenario: Presets listed
 
 - **WHEN** a client lists the shows and their variants
-- **THEN** Ripple appears with Rain, Pond and Glint, each carrying all ten parameters
+- **THEN** Ripple appears with Rain, Pond, Glint and Tide, each carrying all eleven parameters
 
 #### Scenario: Reproducible preview
 
@@ -234,13 +263,13 @@ Glint SHALL use `chroma` mode.
 ### Requirement: The control page configures Ripple
 
 Selecting Ripple on the control page SHALL show inputs for base colour, mode,
-probability, speed, wavelength, reach, intensity and hue step, and SHALL NOT start the
+probability, speed, wavelength, reach, intensity, hue step and hue range, and SHALL NOT start the
 show until the user applies the parameters.
 
 #### Scenario: Apply
 
 - **WHEN** the user edits the inputs and clicks Apply Parameters
-- **THEN** the page posts show `Ripple` with all ten parameters to `/api/show`
+- **THEN** the page posts show `Ripple` with all eleven parameters to `/api/show`
 
 #### Scenario: Reload
 

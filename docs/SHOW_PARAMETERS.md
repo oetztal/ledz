@@ -16,7 +16,7 @@ ledz now supports configurable parameters for shows. Parameters are passed as JS
 - **Rainbow Show**: `time_step` and `pixel_step` sliders
 - **Tunnel Show**: Zoom, decay, hue speed, warp, push, and pulse
 - **Echo Show**: Particles, speed, trail decay, and hue drift
-- **Ripple Show**: Base color, mode, drop probability, speed, wavelength, reach, intensity, and hue step
+- **Ripple Show**: Base color, mode, drop probability, speed, wavelength, reach, intensity, hue step, and hue range
 - **Christmas Show**: Speed, rotation cycles, chunk cycles, and fade cycles
 
 Each parameterized show also exposes a **preset selector** populated from
@@ -428,7 +428,7 @@ Out-of-range values are clamped.
 ```
 
 ### Ripple
-**Behavior**: Stones thrown into water. The strip rests at a base colour; drops land at random positions with random strength, and each sends a short train of crests and troughs in both directions that fades out with distance. Overlapping ripples add up, so they reinforce or cancel each other. Waves run off the strip ends without reflecting. Each wave front also turns the hue of the background it passes by a small constant step. This change travels on to both strip ends after the wave itself has faded, so the background stays one colour and slowly moves around the colour wheel.
+**Behavior**: Stones thrown into water. The strip rests at a base colour; drops land at random positions with random strength, and each sends a short train of crests and troughs in both directions that fades out with distance. Overlapping ripples add up, so they reinforce or cancel each other. Waves run off the strip ends without reflecting. Each wave front also turns the hue of the background it passes by a small constant step. This change travels on to both strip ends after the wave itself has faded, so the background stays one colour. It slowly moves around the colour wheel, or swings around the base colour if `hue_range` is below 180.
 
 **Parameters**:
 - `r`, `g`, `b` (int, default: `10`, `50`, `120`): Base colour.
@@ -439,6 +439,7 @@ Out-of-range values are clamped.
 - `reach` (float, default: `80`, range `1`–`1000`): Pixels a ripple travels before it has faded out completely.
 - `intensity` (float, default: `0.8`, range `0.0`–`1.0`): How strongly the waves change the base colour.
 - `hue_step` (float, default: `5`, range `-180`–`180`): Degrees each wave front turns the background hue. The steps add up; negative values go around the colour wheel the other way. `0` keeps the base colour fixed. At most 64 changes travel at once; further ripples then leave the hue alone.
+- `hue_range` (float, default: `180`, range `0`–`180`): How far the background hue may move away from the base colour, in degrees. At the limit it turns back and swings to the other side. `180` sets no limit, so the hue goes round the whole colour wheel; `0` keeps it fixed.
 
 Out-of-range values are clamped.
 
@@ -447,16 +448,19 @@ Out-of-range values are clamped.
 **Example JSON**:
 ```json
 // Default
-{"r": 10, "g": 50, "b": 120, "mode": "brightness", "probability": 0.02, "speed": 0.5, "wavelength": 12, "reach": 80, "intensity": 0.8, "hue_step": 5}
+{"r": 10, "g": 50, "b": 120, "mode": "brightness", "probability": 0.02, "speed": 0.5, "wavelength": 12, "reach": 80, "intensity": 0.8, "hue_step": 5, "hue_range": 180}
 
 // Rain: many small, short ripples
-{"r": 20, "g": 60, "b": 90, "mode": "brightness", "probability": 0.12, "speed": 0.4, "wavelength": 6, "reach": 25, "intensity": 0.9, "hue_step": 1}
+{"r": 20, "g": 60, "b": 90, "mode": "brightness", "probability": 0.12, "speed": 0.4, "wavelength": 6, "reach": 25, "intensity": 0.9, "hue_step": 1, "hue_range": 180}
 
 // Pond: rare, wide, slow ripples
-{"r": 0, "g": 70, "b": 60, "mode": "brightness", "probability": 0.005, "speed": 0.3, "wavelength": 24, "reach": 200, "intensity": 0.8, "hue_step": 10}
+{"r": 0, "g": 70, "b": 60, "mode": "brightness", "probability": 0.005, "speed": 0.3, "wavelength": 24, "reach": 200, "intensity": 0.8, "hue_step": 10, "hue_range": 180}
 
 // Glint: pale highlights on saturated blue
-{"r": 10, "g": 60, "b": 160, "mode": "chroma", "probability": 0.02, "speed": 0.5, "wavelength": 12, "reach": 100, "intensity": 1.0, "hue_step": 5}
+{"r": 10, "g": 60, "b": 160, "mode": "chroma", "probability": 0.02, "speed": 0.5, "wavelength": 12, "reach": 100, "intensity": 1.0, "hue_step": 5, "hue_range": 180}
+
+// Tide: the default, staying near the base colour
+{"r": 10, "g": 50, "b": 120, "mode": "brightness", "probability": 0.02, "speed": 0.5, "wavelength": 12, "reach": 80, "intensity": 0.8, "hue_step": 5, "hue_range": 30}
 ```
 
 ### Christmas

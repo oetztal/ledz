@@ -583,6 +583,7 @@ void test_ripple_defaults_from_empty_params() {
     TEST_ASSERT_EQUAL_FLOAT(80.0f, ripple.reach());
     TEST_ASSERT_EQUAL_FLOAT(0.8f, ripple.intensity());
     TEST_ASSERT_EQUAL_FLOAT(5.0f, ripple.hueStep());
+    TEST_ASSERT_EQUAL_FLOAT(180.0f, ripple.hueRange());
 }
 
 void test_ripple_partial_overrides_keep_defaults() {
@@ -593,11 +594,13 @@ void test_ripple_partial_overrides_keep_defaults() {
     TEST_ASSERT_EQUAL_HEX32(0x0A3278, ripple.baseColor());
     TEST_ASSERT_EQUAL_FLOAT(0.02f, ripple.probability());
     TEST_ASSERT_EQUAL_FLOAT(5.0f, ripple.hueStep());
+    TEST_ASSERT_EQUAL_FLOAT(180.0f, ripple.hueRange());
 }
 
 void test_ripple_out_of_range_values_are_clamped() {
     auto show = factory->createShow(
-        "Ripple", R"({"probability":2,"speed":0,"wavelength":1,"reach":5000,"intensity":-1,"hue_step":400})");
+        "Ripple",
+        R"({"probability":2,"speed":0,"wavelength":1,"reach":5000,"intensity":-1,"hue_step":400,"hue_range":-5})");
     const auto& ripple = asRipple(show);
     TEST_ASSERT_EQUAL_FLOAT(1.0f, ripple.probability());
     TEST_ASSERT_EQUAL_FLOAT(0.05f, ripple.speed());
@@ -605,6 +608,7 @@ void test_ripple_out_of_range_values_are_clamped() {
     TEST_ASSERT_EQUAL_FLOAT(1000.0f, ripple.reach());
     TEST_ASSERT_EQUAL_FLOAT(0.0f, ripple.intensity());
     TEST_ASSERT_EQUAL_FLOAT(180.0f, ripple.hueStep());
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, ripple.hueRange());
 }
 
 void test_ripple_unknown_mode_falls_back_to_brightness() {

@@ -44,9 +44,11 @@ namespace Show {
          * @param reach pixels a ripple travels before it has faded out, clamped to [1, 1000]
          * @param intensity strength of the modulation, clamped to [0, 1]
          * @param hue_step hue change in degrees each wave front leaves behind, clamped to [-180, 180]
+         * @param hue_range largest hue distance from the base colour in degrees, clamped to [0, 180]; the hue
+         *                  turns back at the limit, except that 180 lets it go round the colour wheel
          */
         Ripple(uint8_t r, uint8_t g, uint8_t b, RippleMode mode, float probability, float speed, float wavelength,
-               float reach, float intensity, float hue_step);
+               float reach, float intensity, float hue_step, float hue_range);
 
         void execute(Strip::Strip& strip, Iteration iteration) override;
 
@@ -66,6 +68,7 @@ namespace Show {
         [[nodiscard]] float reach() const { return reach_; }
         [[nodiscard]] float intensity() const { return intensity_; }
         [[nodiscard]] float hueStep() const { return hue_step_; }
+        [[nodiscard]] float hueRange() const { return hue_range_; }
 
         [[nodiscard]] std::size_t activeCount() const { return active_; }
         /** Active ripple @p i, with i < activeCount(). */
@@ -97,6 +100,7 @@ namespace Show {
         float reach_;
         float intensity_;
         float hue_step_;
+        float hue_range_;
 
         float min_channel_; // smallest channel of the base colour
         float max_channel_; // largest channel of the base colour
@@ -118,6 +122,7 @@ namespace Show {
         void addHeights(const Drop& ripple);
         void updateHueOffsets();
         [[nodiscard]] float trainLength() const;
+        [[nodiscard]] float limitHue(float turned) const;
         [[nodiscard]] Rgb localBase(float hue_offset) const;
         [[nodiscard]] Strip::Color modulate(const Rgb& base, float height) const;
     };

@@ -24,11 +24,12 @@ namespace {
         float reach = 80.0f;
         float intensity = 0.8f;
         float hue_step = 0.0f;
+        float hue_range = 180.0f;
     };
 
     Ripple make(const Params& p) {
         return Ripple(Support::Color::red(p.base), Support::Color::green(p.base), Support::Color::blue(p.base), p.mode,
-                      p.probability, p.speed, p.wavelength, p.reach, p.intensity, p.hue_step);
+                      p.probability, p.speed, p.wavelength, p.reach, p.intensity, p.hue_step, p.hue_range);
     }
 
     void run(Ripple& show, MockStrip& strip, int frames) {
@@ -372,6 +373,70 @@ void test_zero_hue_step_returns_to_the_base_colour() {
     }
 }
 
+void test_hue_range_swings_around_the_base_colour() {
+    // Resting hue after each of the first four waves.
+    const float up[] = {15.0f, 10.0f, -5.0f, -20.0f};
+    for (const float sign : {1.0f, -1.0f}) {
+        Params p;
+        p.hue_step = sign * 15.0f;
+        p.hue_range = 20.0f;
+        Ripple show = make(p);
+        MockStrip strip(51);
+        run(show, strip, 1);
+        for (int round = 0; round < 3; round++) {
+            for (std::size_t k = 0; k < 8; k++) {
+                // 15 degrees per wave, 80 degrees per swing
+                const float turned = 15.0f * static_cast<float>(round * 8 + k + 1);
+                const float phase = std::fmod(turned + 20.0f, 80.0f);
+                const float expected = phase < 40.0f ? phase - 20.0f : 60.0f - phase;
+                if (round == 0 && k < 4) {
+                    TEST_ASSERT_EQUAL_FLOAT(up[k], expected);
+                }
+                show.drop(25.0f, 1.0f);
+                run(show, strip, 160);
+                TEST_ASSERT_FLOAT_WITHIN(0.01f, sign * expected, show.hueOffset(0));
+                TEST_ASSERT_EQUAL_FLOAT(show.hueOffset(0), show.hueOffset(50));
+            }
+        }
+    }
+}
+
+void test_hue_range_is_never_exceeded() {
+    for (const float step : {5.0f, -7.0f, 180.0f}) {
+        Params p;
+        p.probability = 0.1f;
+        p.hue_step = step;
+        p.hue_range = 30.0f;
+        Ripple show = make(p);
+        MockStrip strip(150);
+        float lowest = 0.0f;
+        float highest = 0.0f;
+        for (int frame = 0; frame < 5000; frame++) {
+            run(show, strip, 1);
+            for (std::size_t i = 0; i < 150; i++) {
+                lowest = std::min(lowest, show.hueOffset(i));
+                highest = std::max(highest, show.hueOffset(i));
+            }
+        }
+        TEST_ASSERT_TRUE(lowest >= -30.001f && lowest < -20.0f);
+        TEST_ASSERT_TRUE(highest <= 30.001f && highest > 20.0f);
+    }
+}
+
+void test_zero_hue_range_keeps_the_base_colour() {
+    Params p;
+    p.probability = 0.1f;
+    p.intensity = 0.0f;
+    p.hue_step = 5.0f;
+    p.hue_range = 0.0f;
+    Ripple show = make(p);
+    MockStrip strip(100);
+    for (int frame = 0; frame < 2000; frame++) {
+        run(show, strip, 1);
+        assertAll(strip, kBase);
+    }
+}
+
 // --- colour modes -----------------------------------------------------------
 
 namespace {
@@ -465,6 +530,9 @@ int runUnityTests() {
     RUN_TEST(test_hue_step_keeps_the_extreme_channels);
     RUN_TEST(test_hue_rotation_reaches_every_sector);
     RUN_TEST(test_zero_hue_step_returns_to_the_base_colour);
+    RUN_TEST(test_hue_range_swings_around_the_base_colour);
+    RUN_TEST(test_hue_range_is_never_exceeded);
+    RUN_TEST(test_zero_hue_range_keeps_the_base_colour);
 
     RUN_TEST(test_brightness_mode_keeps_the_hue);
     RUN_TEST(test_brightness_mode_with_full_brightness_base);
