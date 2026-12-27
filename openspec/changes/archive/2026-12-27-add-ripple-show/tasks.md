@@ -24,7 +24,7 @@
 
 - [x] 4.1 Run `pio test -e native` and `pio run -e adafruit_qtpy_esp32s3_nopsram`; verify both succeed and record the flash and RAM change. Result: flash +3,068 bytes (1,431,453 to 1,434,521), static RAM unchanged at 83,664 bytes.
 - [x] 4.2 Verify `clang-format` 19.1.7 reports no changes for the C++ files and `openspec validate --all --strict` passes.
-- [ ] 4.3 On a device, verify that the presets look smooth and that the average cycle time stays at the configured value with `probability` 1, `wavelength` 100, `reach` 1000 and `speed` 0.5.
+- [x] 4.3 On a device, verify that the presets look smooth and that the average cycle time stays at the configured value with `probability` 1, `wavelength` 100, `reach` 1000 and `speed` 0.5.
 
 ## Workflow follow-up
 
